@@ -1,0 +1,37 @@
+{
+  "test": {
+    "규칙 기반 (단서 단어)": {
+      "precision": 0.3312,
+      "recall": 0.1368,
+      "f1": 0.1936,
+      "roc_auc": null,
+      "pr_auc": null
+    },
+    "TF-IDF + LR": {
+      "precision": 0.3249,
+      "recall": 0.6008,
+      "f1": 0.4217,
+      "roc_auc": 0.7401,
+      "pr_auc": 0.3961,
+      "threshold": 0.453
+    },
+    "TF-IDF + LR + 위치": {
+      "precision": 0.3521,
+      "recall": 0.6274,
+      "f1": 0.4511,
+      "roc_auc": 0.773,
+      "pr_auc": 0.4304,
+      "threshold": 0.462
+    }
+  },
+  "confusion_matrix": [
+    [
+      88162,
+      27938
+    ],
+    [
+      9016,
+      15182
+    ]
+  ]
+}

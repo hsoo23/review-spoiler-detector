@@ -1,0 +1,86 @@
+{
+  "n_reviews": 40000,
+  "n_books": 15189,
+  "n_sentences": 715939,
+  "spoiler_sentence_ratio": 0.1762,
+  "spoiler_sentence_ratio_in_spoiler_reviews": 0.2654,
+  "position": {
+    "0-10%": 3.12,
+    "10-20%": 10.21,
+    "20-30%": 17.18,
+    "30-40%": 23.43,
+    "40-50%": 29.33,
+    "50-60%": 34.79,
+    "60-70%": 39.26,
+    "70-80%": 42.65,
+    "80-90%": 40.83,
+    "90-100%": 26.81
+  },
+  "logodds_top": {
+    "spoiler": {
+      "he": 73.42,
+      "she": 55.18,
+      "him": 55.16,
+      "her": 49.26,
+      "his": 41.18,
+      "that": 38.45,
+      "died": 34.4,
+      "killed": 33.57,
+      "when": 32.56,
+      "death": 32.55,
+      "dead": 31.09,
+      "die": 30.73,
+      "then": 30.63,
+      "kill": 30.02,
+      "end": 29.72
+    },
+    "clean": {
+      "this": -65.8,
+      "book": -64.67,
+      "read": -54.26,
+      "i": -44.37,
+      "characters": -36.55,
+      "series": -35.35,
+      "story": -34.91,
+      "reading": -31.94,
+      "stars": -31.06,
+      "books": -30.08,
+      "my": -29.62,
+      "review": -27.83,
+      "writing": -25.34,
+      "a": -24.94,
+      "enjoyed": -24.49
+    }
+  },
+  "length": {
+    "median_tokens_spoiler": 14.0,
+    "median_tokens_clean": 13.0
+  },
+  "features": [
+    {
+      "feature": "고유명사 추정\n(문장 중간 대문자 단어)",
+      "spoiler": 40.8,
+      "clean": 30.93
+    },
+    {
+      "feature": "줄거리식 현재형\n(he/she/they + 동사-s)",
+      "spoiler": 16.86,
+      "clean": 13.65
+    },
+    {
+      "feature": "스포일러 단서 단어\n(dies, ending, twist…)",
+      "spoiler": 13.46,
+      "clean": 5.8
+    },
+    {
+      "feature": "1인칭 표현\n(I, my, me)",
+      "spoiler": 37.93,
+      "clean": 43.5
+    },
+    {
+      "feature": "감상/평가 어휘\n(loved, boring, author…)",
+      "spoiler": 24.01,
+      "clean": 38.11
+    }
+  ]
+}
