@@ -6,6 +6,7 @@
     python src/eda.py
 """
 
+import gzip
 import json
 import math
 import re
@@ -17,6 +18,8 @@ import numpy as np
 import pandas as pd
 
 import plot_style as ps
+from genres import primary_genres
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 from textutils import has_cue, tokenize
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -153,6 +156,66 @@ def fig_features(df):
     return rows.round(2).to_dict(orient="records")
 
 
+def fig_genre_rate(genre_of):
+    """원본 전체(약 138만 리뷰)에서 장르별 스포일러 포함 리뷰 비율."""
+    raw = ROOT / "data" / "raw" / "goodreads_reviews_spoiler.json.gz"
+    rows = []
+    with gzip.open(raw, "rt") as f:
+        for line in f:
+            i = line.find('"book_id": "') + 12
+            g = genre_of.get(line[i:line.index('"', i)])
+            if g:
+                rows.append((g, '"has_spoiler": true' in line))
+    d = pd.DataFrame(rows, columns=["genre", "has_spoiler"])
+    t = d.groupby("genre").has_spoiler.agg(["mean", "size"])
+    t = t[t["size"] >= 5000].sort_values("mean")
+
+    fig, ax = plt.subplots(figsize=(7, 4))
+    ax.barh(t.index, t["mean"] * 100, color=ps.SPOILER, height=0.6)
+    for yi, (m, n) in enumerate(zip(t["mean"], t["size"])):
+        ax.text(m * 100 + 0.15, yi, f"{m*100:.1f}%  (리뷰 {n:,}개)", va="center", fontsize=9, color=ps.TEXT_2)
+    ax.set_xlim(0, t["mean"].max() * 100 * 1.45)
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("스포일러를 포함한 리뷰 비율 (%)")
+    ax.set_title("어떤 장르의 리뷰가 스포일러를 많이 담나", pad=22)
+    ax.text(0, 1.02, "원본 전체 리뷰 기준, 리뷰 5,000개 이상 장르", transform=ax.transAxes,
+            fontsize=9, color=ps.TEXT_2, va="bottom")
+    ps.save(fig, FIG / "07_genre_rate.png")
+    return {g: {"spoiler_review_ratio": round(float(m), 4), "n_reviews": int(n)} for g, (m, n) in t.iterrows()}
+
+
+def fig_genre_words(df, genres=("로맨스", "추리·스릴러", "판타지", "YA(청소년)", "역사·전기"), k=10):
+    """장르별 스포일러 특징 단어: 해당 장르의 스포일러 문장 vs 다른 장르의 스포일러 문장.
+
+    같은 장르의 일반 문장과 비교하면 모든 장르에서 died/killed 같은 공통 단어만 나오므로,
+    '이 장르의 스포일러는 무엇에 관한 것인가'를 보려고 다른 장르의 스포일러와 비교한다.
+    """
+    stop = set(ENGLISH_STOP_WORDS) | {"does", "did", "yes", "guy", "didn't", "don't", "just",
+                                      "really", "he's", "she's", "it's", "that's", "can't"}
+    sp = df[df.label == 1]
+    cnt = {g: Counter() for g in sp.genre.dropna().unique()}
+    for text, g in zip(sp.text, sp.genre):
+        if g in cnt:
+            cnt[g].update(w for w in tokenize(text) if len(w) >= 3 and w not in stop)
+
+    fig, axes = plt.subplots(1, len(genres), figsize=(13, 4.2))
+    out = {}
+    for ax, g in zip(axes, genres):
+        other = sum((c for name, c in cnt.items() if name != g), Counter())
+        prior = Counter({w: c for w, c in (cnt[g] + other).items() if c >= 15})
+        z = pd.Series(log_odds_dirichlet(cnt[g], other, prior, alpha0=1000)).sort_values().tail(k)[::-1]
+        out[g] = z.round(2).to_dict()
+        ax.barh(range(k), z.values, color=ps.SPOILER, height=0.65)
+        ax.set_yticks(range(k), z.index, fontsize=11)
+        ax.invert_yaxis()
+        ax.grid(axis="y", visible=False)
+        ax.set_title(g, fontsize=12)
+        ax.set_xlabel("log-odds z", fontsize=9)
+    fig.suptitle("장르마다 스포일러의 내용이 다르다 (다른 장르의 스포일러 문장과 비교)",
+                 x=0.01, ha="left", fontweight="bold", color=ps.TEXT)
+    ps.save(fig, FIG / "08_genre_words.png")
+    return out
+
 def main():
     ps.apply()
     plt.rcParams["font.family"] = ["AppleGothic", "DejaVu Sans"]
@@ -175,9 +238,15 @@ def main():
     stats["length"] = fig_length(df)
     stats["features"] = fig_features(df)
 
+    all_ids = (ROOT / "data" / "raw" / "spoiler_book_ids.txt").read_text().split()
+    genre_of = primary_genres(all_ids)
+    df["genre"] = df.book_id.astype(str).map(genre_of)
+    stats["genre_rate"] = fig_genre_rate(genre_of)
+    stats["genre_words"] = fig_genre_words(df)
+
     with open(RES / "eda_stats.json", "w") as f:
         json.dump(stats, f, indent=2, ensure_ascii=False)
-    print(json.dumps({k: v for k, v in stats.items() if k != "logodds_top"}, indent=2, ensure_ascii=False))
+    print(json.dumps({k: v for k, v in stats.items() if k not in ("logodds_top", "genre_words")}, indent=2, ensure_ascii=False))
     print("spoiler words:", list(stats["logodds_top"]["spoiler"]))
     print("clean words:", list(stats["logodds_top"]["clean"]))
 

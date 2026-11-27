@@ -1,11 +1,17 @@
-"""문장 단위 스포일러 분류기: 규칙 기반 → TF-IDF+LR → TF-IDF+LR+위치 특징 비교.
+"""문장 단위 스포일러 분류기 학습·평가.
 
-출력: models/spoiler_lr.joblib, results/metrics.json, figures/05_*.png
+규칙 기반 → 문장만(TF-IDF+LR) → +위치 → +문맥 → +작품 고유 단어 순서로 특징을 늘려 가며 비교한다.
+1단계(TF-IDF+LR)는 책 단위 3-fold out-of-fold 확률로 2단계 학습 데이터를 만들고,
+2단계(Gradient Boosting)는 1단계 확률과 위치·문맥·작품 특징을 받는다.
+
+출력: models/spoiler_v2.joblib, results/metrics.json, results/error_examples.json, figures/05,06,09
 
 사용법:
-    python src/train.py
+    python src/train.py               # 전체 (약 20분)
+    python src/train.py --reuse-stage1  # 1단계 결과 캐시를 재사용해 2단계만 다시 학습 (약 2분)
 """
 
+import argparse
 import json
 from pathlib import Path
 
@@ -18,7 +24,8 @@ from sklearn.metrics import (average_precision_score, confusion_matrix, f1_score
                              roc_auc_score)
 
 import plot_style as ps
-from model import SpoilerModel
+from item_specificity import lookup_from_frame
+from model import ITEM_COLS, VARIANTS, SpoilerModelV2, best_threshold, stage2_features
 from textutils import has_cue
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,33 +45,9 @@ def metrics(y, prob, pred):
     }
 
 
-def best_threshold(y, prob):
-    p, r, t = precision_recall_curve(y, prob)
-    f1 = 2 * p * r / np.clip(p + r, 1e-9, None)
-    return float(t[np.argmax(f1[:-1])])
-
-
-def train_eval(train, test, use_position):
-    # 학습 데이터의 15%를 검증용으로 떼서 임계값(threshold)을 정한다 (책 단위 분리 유지)
-    books = train.book_id.unique()
-    rng = np.random.default_rng(0)
-    val_books = set(rng.choice(books, size=int(len(books) * 0.15), replace=False))
-    tr, va = train[~train.book_id.isin(val_books)], train[train.book_id.isin(val_books)]
-
-    m = SpoilerModel(use_position=use_position).fit(tr.text, tr.rel_pos, tr.n_sents, tr.label)
-    m.threshold = best_threshold(va.label, m.predict_proba(va.text, va.rel_pos, va.n_sents))
-
-    # 최종 모델은 전체 학습 데이터로 다시 학습하고, 검증에서 정한 임계값을 유지한다
-    th = m.threshold
-    m = SpoilerModel(use_position=use_position).fit(train.text, train.rel_pos, train.n_sents, train.label)
-    m.threshold = th
-    prob = m.predict_proba(test.text, test.rel_pos, test.n_sents)
-    return m, prob
-
-
 def fig_pr(y, curves, rule_pred):
     fig, ax = plt.subplots(figsize=(6.2, 4.4))
-    for (name, prob), color in zip(curves.items(), [ps.CLEAN, ps.SPOILER]):
+    for (name, prob), color in zip(curves.items(), ["#2a78d6", "#1baf7a", "#eda100", ps.SPOILER]):
         p, r, _ = precision_recall_curve(y, prob)
         ax.plot(r, p, color=color, label=f"{name} (PR-AUC {average_precision_score(y, prob):.2f})")
     # 규칙 기반은 확률이 아니라 예/아니오만 내므로 곡선이 아닌 점 하나
@@ -78,7 +61,7 @@ def fig_pr(y, curves, rule_pred):
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.set_title("Precision-Recall 곡선 (테스트셋)")
-    ax.legend(loc="upper right", fontsize=9)
+    ax.legend(loc="upper right", fontsize=8.5)
     ps.save(fig, FIG / "05_pr_curve.png")
 
 
@@ -101,51 +84,107 @@ def fig_confusion(y, pred, name):
     return cm.tolist()
 
 
+def fig_ablation(results, final_name):
+    names = list(results)
+    f1 = [results[k]["f1"] for k in names]
+    colors = [ps.SPOILER if k == final_name else ps.NEUTRAL if k.startswith(("규칙", "(참고)")) else ps.CLEAN
+              for k in names]
+    fig, ax = plt.subplots(figsize=(7.5, 3.8))
+    ax.barh(range(len(names)), f1, color=colors, height=0.6)
+    for i, v in enumerate(f1):
+        ax.text(v + 0.008, i, f"{v:.3f}", va="center", fontsize=10, color=ps.TEXT)
+    ax.set_yticks(range(len(names)), names)
+    ax.invert_yaxis()
+    ax.set_xlim(0, max(f1) * 1.2)
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("F1 (테스트셋, 처음 보는 책)")
+    ax.set_title("문맥(앞뒤 문장)을 볼 때 가장 크게 오른다")
+    ps.save(fig, FIG / "09_ablation.png")
+
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--reuse-stage1", action="store_true")
+    args = ap.parse_args()
+
     ps.apply()
     plt.rcParams["font.family"] = ["AppleGothic", "DejaVu Sans"]
     plt.rcParams["axes.unicode_minus"] = False
     for d in (FIG, RES, MODELS):
         d.mkdir(exist_ok=True)
 
-    df = pd.read_csv(DATA, keep_default_na=False)  # "NA", "null" 같은 문장을 결측값으로 읽지 않도록
-    train, test = df[df.split == "train"], df[df.split == "test"]
+    df = pd.read_csv(DATA, keep_default_na=False, dtype={"book_id": str})  # "NA" 같은 문장을 결측값으로 읽지 않도록
+    train = df[df.split == "train"].reset_index(drop=True)
+    test = df[df.split == "test"].reset_index(drop=True)
     y = test.label.values
     print(f"train {len(train):,} / test {len(test):,} 문장, test 스포일러 비율 {y.mean():.3f}")
+    item_lookup = lookup_from_frame(pd.read_parquet(ROOT / "data" / "processed" / "item_spec.parquet"))
+
+    cache = RES / "stage1_cache.joblib"
+    if args.reuse_stage1 and cache.exists():
+        stage1, oof, p_test = joblib.load(cache)
+        print("1단계 캐시 사용")
+    else:
+        base = SpoilerModelV2()
+        oof = base.oof_stage1(train)
+        stage1 = base.fit_stage1(train).stage1
+        p_test = stage1.predict_proba(test.text, None, None)
+        joblib.dump((stage1, oof, p_test), cache)
+
+    f_train = stage2_features(train, oof, item_lookup)
+    f_test = stage2_features(test, p_test, item_lookup)
 
     results = {}
-
     rule_pred = test.text.map(has_cue).astype(int).values
     results["규칙 기반 (단서 단어)"] = metrics(y, None, rule_pred)
 
-    m_text, p_text = train_eval(train, test, use_position=False)
-    results["TF-IDF + LR"] = metrics(y, p_text, (p_text >= m_text.threshold).astype(int))
-    results["TF-IDF + LR"]["threshold"] = round(m_text.threshold, 3)
+    probs, models = {}, {}
+    for name, cols in VARIANTS.items():
+        m = SpoilerModelV2(cols=cols)
+        m.stage1 = stage1
+        m.fit_stage2(f_train, train.label.values, train.book_id.values)
+        prob = m.stage2.predict_proba(f_test[cols])[:, 1]
+        results[name] = metrics(y, prob, (prob >= m.threshold).astype(int))
+        results[name]["threshold"] = round(m.threshold, 3)
+        probs[name], models[name] = prob, m
+        print(f"  {name}: F1 {results[name]['f1']:.3f}, ROC-AUC {results[name]['roc_auc']:.3f}")
 
-    m_pos, p_pos = train_eval(train, test, use_position=True)
-    pred_pos = (p_pos >= m_pos.threshold).astype(int)
-    results["TF-IDF + LR + 위치"] = metrics(y, p_pos, pred_pos)
-    results["TF-IDF + LR + 위치"]["threshold"] = round(m_pos.threshold, 3)
+    final_name = list(VARIANTS)[-1]
+    final = models[final_name]
+    # 책 정보가 없을 때(직접 입력 모드)의 성능도 따로 기록
+    no_item = f_test[final.cols].copy()
+    no_item[ITEM_COLS] = np.nan
+    p_no_item = final.stage2.predict_proba(no_item)[:, 1]
+    results["(참고) 최종 모델, 책 정보 없이"] = metrics(y, p_no_item, (p_no_item >= final.threshold).astype(int))
 
     print(pd.DataFrame(results).T.to_string())
 
-    test.assign(prob_text=p_text, prob_pos=p_pos, rule=rule_pred).to_csv(RES / "test_predictions.csv.gz", index=False)
-    fig_pr(y, {"TF-IDF + LR": p_text, "TF-IDF + LR + 위치": p_pos}, rule_pred)
-    cm = fig_confusion(y, pred_pos, "TF-IDF + LR + 위치")
+    pred = (probs[final_name] >= final.threshold).astype(int)
+    test.assign(**{f"prob_{i}": p for i, p in enumerate(probs.values())}, rule=rule_pred) \
+        .to_csv(RES / "test_predictions.csv.gz", index=False)
+    fig_pr(y, probs, rule_pred)
+    cm = fig_confusion(y, pred, "최종 모델")
+    fig_ablation(results, final_name)
 
-    # 오답 사례: 발표에서 한계 분석용
-    t = test.assign(prob=p_pos, pred=pred_pos)
+    t = test.assign(prob=probs[final_name], pred=pred)
     errors = {
         "false_negative": t[(t.label == 1) & (t.pred == 0)].nsmallest(15, "prob")[["text", "prob"]].to_dict("records"),
         "false_positive": t[(t.label == 0) & (t.pred == 1)].nlargest(15, "prob")[["text", "prob"]].to_dict("records"),
     }
-
     with open(RES / "metrics.json", "w") as f:
         json.dump({"test": results, "confusion_matrix": cm}, f, indent=2, ensure_ascii=False)
     with open(RES / "error_examples.json", "w") as f:
         json.dump(errors, f, indent=2, ensure_ascii=False)
-    joblib.dump(m_pos, MODELS / "spoiler_lr.joblib")
-    print("저장 완료: models/spoiler_lr.joblib")
+    joblib.dump(final, MODELS / "spoiler_v2.joblib")
+    print("저장 완료: models/spoiler_v2.joblib")
+
+
+def redraw_ablation():
+    """학습 없이 results/metrics.json으로 09번 그림만 다시 그린다."""
+    ps.apply()
+    plt.rcParams["font.family"] = ["AppleGothic", "DejaVu Sans"]
+    results = json.load(open(RES / "metrics.json"))["test"]
+    fig_ablation(results, list(VARIANTS)[-1])
 
 
 if __name__ == "__main__":

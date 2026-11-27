@@ -4,3 +4,4 @@ __pycache__/
 .venv/
 data/processed/
 results/test_predictions.csv.gz
+results/stage1_cache.joblib
