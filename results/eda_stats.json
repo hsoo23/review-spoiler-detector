@@ -1,0 +1,182 @@
+{
+  "n_reviews": 40000,
+  "n_books": 15189,
+  "n_sentences": 715939,
+  "spoiler_sentence_ratio": 0.1762,
+  "spoiler_sentence_ratio_in_spoiler_reviews": 0.2654,
+  "position": {
+    "0-10%": 3.12,
+    "10-20%": 10.21,
+    "20-30%": 17.18,
+    "30-40%": 23.43,
+    "40-50%": 29.33,
+    "50-60%": 34.79,
+    "60-70%": 39.26,
+    "70-80%": 42.65,
+    "80-90%": 40.83,
+    "90-100%": 26.81
+  },
+  "logodds_top": {
+    "spoiler": {
+      "he": 73.42,
+      "she": 55.18,
+      "him": 55.16,
+      "her": 49.26,
+      "his": 41.18,
+      "that": 38.45,
+      "died": 34.4,
+      "killed": 33.57,
+      "when": 32.56,
+      "death": 32.55,
+      "dead": 31.09,
+      "die": 30.73,
+      "then": 30.63,
+      "kill": 30.02,
+      "end": 29.72
+    },
+    "clean": {
+      "this": -65.8,
+      "book": -64.67,
+      "read": -54.26,
+      "i": -44.37,
+      "characters": -36.55,
+      "series": -35.35,
+      "story": -34.91,
+      "reading": -31.94,
+      "stars": -31.06,
+      "books": -30.08,
+      "my": -29.62,
+      "review": -27.83,
+      "writing": -25.34,
+      "a": -24.94,
+      "enjoyed": -24.49
+    }
+  },
+  "length": {
+    "median_tokens_spoiler": 14.0,
+    "median_tokens_clean": 13.0
+  },
+  "features": [
+    {
+      "feature": "고유명사 추정\n(문장 중간 대문자 단어)",
+      "spoiler": 40.8,
+      "clean": 30.93
+    },
+    {
+      "feature": "줄거리식 현재형\n(he/she/they + 동사-s)",
+      "spoiler": 16.86,
+      "clean": 13.65
+    },
+    {
+      "feature": "스포일러 단서 단어\n(dies, ending, twist…)",
+      "spoiler": 13.46,
+      "clean": 5.8
+    },
+    {
+      "feature": "1인칭 표현\n(I, my, me)",
+      "spoiler": 37.93,
+      "clean": 43.5
+    },
+    {
+      "feature": "감상/평가 어휘\n(loved, boring, author…)",
+      "spoiler": 24.01,
+      "clean": 38.11
+    }
+  ],
+  "genre_rate": {
+    "논픽션": {
+      "spoiler_review_ratio": 0.0237,
+      "n_reviews": 26755
+    },
+    "아동": {
+      "spoiler_review_ratio": 0.0431,
+      "n_reviews": 20370
+    },
+    "만화": {
+      "spoiler_review_ratio": 0.0463,
+      "n_reviews": 43168
+    },
+    "역사·전기": {
+      "spoiler_review_ratio": 0.0553,
+      "n_reviews": 87911
+    },
+    "로맨스": {
+      "spoiler_review_ratio": 0.0593,
+      "n_reviews": 293277
+    },
+    "판타지": {
+      "spoiler_review_ratio": 0.0698,
+      "n_reviews": 529402
+    },
+    "YA(청소년)": {
+      "spoiler_review_ratio": 0.0712,
+      "n_reviews": 265749
+    },
+    "추리·스릴러": {
+      "spoiler_review_ratio": 0.0739,
+      "n_reviews": 104148
+    }
+  },
+  "genre_words": {
+    "로맨스": {
+      "sex": 29.65,
+      "cheating": 24.93,
+      "hea": 20.73,
+      "drama": 17.54,
+      "heroine": 16.26,
+      "separation": 15.97,
+      "abuse": 15.55,
+      "pregnant": 14.89,
+      "hero": 14.01,
+      "married": 13.44
+    },
+    "추리·스릴러": {
+      "killer": 21.96,
+      "amy": 17.53,
+      "murder": 15.62,
+      "mystery": 15.02,
+      "murderer": 14.4,
+      "police": 14.14,
+      "nick": 12.6,
+      "rachel": 12.11,
+      "detective": 11.43,
+      "suspect": 11.18
+    },
+    "판타지": {
+      "magic": 18.56,
+      "harry": 15.41,
+      "series": 13.64,
+      "queen": 13.28,
+      "king": 13.11,
+      "powers": 12.48,
+      "jem": 12.22,
+      "vampire": 11.81,
+      "magnus": 11.7,
+      "tessa": 11.52
+    },
+    "YA(청소년)": {
+      "america": 14.82,
+      "games": 14.04,
+      "school": 13.86,
+      "lena": 13.72,
+      "june": 13.09,
+      "cinder": 12.58,
+      "thomas": 12.3,
+      "tobias": 12.11,
+      "juliette": 11.95,
+      "tris": 11.65
+    },
+    "역사·전기": {
+      "jamie": 17.77,
+      "atticus": 13.01,
+      "claire": 12.52,
+      "husband": 10.16,
+      "historical": 9.98,
+      "roger": 9.73,
+      "louise": 9.52,
+      "scout": 9.46,
+      "wife": 8.73,
+      "isabel": 8.52
+    }
+  }
+}

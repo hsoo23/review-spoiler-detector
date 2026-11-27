@@ -1,0 +1,60 @@
+{
+  "test": {
+    "규칙 기반 (단서 단어)": {
+      "precision": 0.3312,
+      "recall": 0.1368,
+      "f1": 0.1936,
+      "roc_auc": null,
+      "pr_auc": null
+    },
+    "문장만 (TF-IDF+LR)": {
+      "precision": 0.3267,
+      "recall": 0.5946,
+      "f1": 0.4217,
+      "roc_auc": 0.7398,
+      "pr_auc": 0.3925,
+      "threshold": 0.554
+    },
+    "+ 위치": {
+      "precision": 0.3654,
+      "recall": 0.6094,
+      "f1": 0.4569,
+      "roc_auc": 0.7809,
+      "pr_auc": 0.443,
+      "threshold": 0.582
+    },
+    "+ 위치 + 문맥": {
+      "precision": 0.4338,
+      "recall": 0.634,
+      "f1": 0.5151,
+      "roc_auc": 0.8217,
+      "pr_auc": 0.5167,
+      "threshold": 0.609
+    },
+    "+ 위치 + 문맥 + 작품 고유 단어": {
+      "precision": 0.4383,
+      "recall": 0.6382,
+      "f1": 0.5197,
+      "roc_auc": 0.8246,
+      "pr_auc": 0.5218,
+      "threshold": 0.609
+    },
+    "(참고) 최종 모델, 책 정보 없이": {
+      "precision": 0.4377,
+      "recall": 0.6332,
+      "f1": 0.5176,
+      "roc_auc": 0.8225,
+      "pr_auc": 0.5178
+    }
+  },
+  "confusion_matrix": [
+    [
+      96308,
+      19792
+    ],
+    [
+      8755,
+      15443
+    ]
+  ]
+}
