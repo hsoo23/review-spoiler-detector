@@ -1,0 +1,81 @@
+{
+  "n_sentences": 50000,
+  "subject": {
+    "스포일러 문장": {
+      "나/우리 (I, we)": 0.2466,
+      "등장인물 (he, she, 이름)": 0.2156,
+      "책/작가 (it, this book)": 0.1281,
+      "기타": 0.1759,
+      "주어 없음": 0.2338
+    },
+    "일반 문장": {
+      "나/우리 (I, we)": 0.2727,
+      "등장인물 (he, she, 이름)": 0.1563,
+      "책/작가 (it, this book)": 0.174,
+      "기타": 0.1639,
+      "주어 없음": 0.233
+    }
+  },
+  "tense": {
+    "스포일러 문장": {
+      "현재형 (dies, finds)": 0.4218,
+      "과거형 (died, found)": 0.3118,
+      "will/would": 0.0339,
+      "기타": 0.2324
+    },
+    "일반 문장": {
+      "현재형 (dies, finds)": 0.4379,
+      "과거형 (died, found)": 0.3042,
+      "will/would": 0.028,
+      "기타": 0.2299
+    }
+  },
+  "pairs": {
+    "spoiler": {
+      "i believe": 4.86,
+      "[인물] say": 4.42,
+      "i understand": 4.1,
+      "[인물] die": 3.8,
+      "[인물] go": 3.75,
+      "he say": 3.59,
+      "i be": 3.46,
+      "that make": 3.41,
+      "[인물] tell": 3.34,
+      "i suspect": 3.26,
+      "[인물] get": 3.16,
+      "i know": 3.13,
+      "it feel": 3.07,
+      "he tell": 3.02
+    },
+    "clean": {
+      "this be": -9.98,
+      "book be": -9.67,
+      "i read": -8.68,
+      "i enjoy": -8.26,
+      "i recommend": -6.59,
+      "i love": -6.58,
+      "writing be": -5.77,
+      "story be": -5.61,
+      "characters be": -5.42,
+      "[인물] be": -4.86,
+      "i like": -4.6,
+      "i give": -4.18,
+      "book have": -4.16,
+      "it be": -4.14
+    }
+  },
+  "has_person_rate": {
+    "spoiler": 0.3154,
+    "clean": 0.2109
+  },
+  "has_propn_rate": {
+    "spoiler": 0.4785,
+    "clean": 0.3694
+  },
+  "regex_vs_ner": {
+    "ner_person_rate": 0.2632,
+    "regex_propn_rate": 0.3591,
+    "regex_recall_of_person": 0.8824,
+    "regex_precision_for_person": 0.6467
+  }
+}
