@@ -7,7 +7,7 @@
 출력: models/spoiler_v2.joblib, results/metrics.json, results/error_examples.json, figures/05,06,09
 
 사용법:
-    python src/train.py               # 전체 (약 20분)
+    python src/train.py               # 전체 (약 7분)
     python src/train.py --reuse-stage1  # 1단계 결과 캐시를 재사용해 2단계만 다시 학습 (약 2분)
 """
 
@@ -25,7 +25,7 @@ from sklearn.metrics import (average_precision_score, confusion_matrix, f1_score
 
 import plot_style as ps
 from item_specificity import lookup_from_frame
-from model import ITEM_COLS, VARIANTS, SpoilerModelV2, best_threshold, stage2_features
+from model import ITEM_COLS, VARIANTS, SpoilerModelV2, stage2_features
 from textutils import has_cue
 
 ROOT = Path(__file__).resolve().parents[1]

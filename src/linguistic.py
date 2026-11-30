@@ -119,9 +119,9 @@ def stacked(ax, table, order, colors, title):
         v = table[cat].values * 100
         ax.barh(range(len(table)), v, left=left, color=color, height=0.6, label=cat,
                 edgecolor=ps.SURFACE, linewidth=1.5)
-        for i, (l, x) in enumerate(zip(left, v)):
+        for i, (start, x) in enumerate(zip(left, v)):
             if x >= 6:
-                ax.text(l + x / 2, i, f"{x:.0f}%", ha="center", va="center", fontsize=9.5,
+                ax.text(start + x / 2, i, f"{x:.0f}%", ha="center", va="center", fontsize=9.5,
                         color="white" if color not in ("#d9d8d3", "#ecebe7") else ps.TEXT)
         left += v
     ax.set_yticks(range(len(table)), table.index)

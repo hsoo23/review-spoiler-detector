@@ -83,7 +83,7 @@ def main():
         picked = rng.sample(by_book[b][True], min(args.max_spoiler, len(by_book[b][True])))
         picked += rng.sample(by_book[b][False], min(args.max_clean, len(by_book[b][False])))
         for r in picked:
-            sents = [(int(l), s.strip()) for l, s in r["review_sentences"] if s.strip()]
+            sents = [(int(lbl), s.strip()) for lbl, s in r["review_sentences"] if s.strip()]
             for i, (lbl, text) in enumerate(sents):
                 rows.append({"book_id": b, "review_id": r["review_id"], "rating": r["rating"],
                              "sent_idx": i, "n_sents": len(sents), "label": lbl, "text": text})
