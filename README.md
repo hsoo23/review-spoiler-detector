@@ -17,8 +17,8 @@
 Python 3.10 이상이 필요합니다.
 
 ```bash
-git clone https://github.com/hsoo23/review-masking.git
-cd review-masking
+git clone https://github.com/hsoo23/review-spoiler-detector.git
+cd review-spoiler-detector
 pip install -r requirements.txt
 streamlit run app.py
 ```
