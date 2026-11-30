@@ -1,4 +1,4 @@
-"""스포일러 자동 가림막 데모.
+"""리뷰 스포일러 탐지기 데모.
 
 사용법:
     streamlit run app.py
@@ -29,7 +29,7 @@ EXAMPLE = (
     "Still, I'd recommend it to anyone who loves slow-burn fantasy. Five stars!"
 )
 
-st.set_page_config(page_title="스포일러 자동 가림막", page_icon="🙈", layout="wide")
+st.set_page_config(page_title="리뷰 스포일러 탐지기", page_icon="🙈", layout="wide")
 st.markdown(
     """
     <style>
@@ -142,7 +142,7 @@ if "book_id" not in st.session_state:
     q = st.query_params.get("book")
     st.session_state.book_id = q if q in set(books.book_id) else None
 
-st.title("🙈 스포일러 자동 가림막")
+st.title("🙈 리뷰 스포일러 탐지기")
 st.caption("책을 고르면 Goodreads 리뷰가 스포일러 문장만 가려진 채로 나옵니다. 가려진 문장에 마우스를 올리면 보입니다.")
 
 sens = st.sidebar.slider("민감도 (높을수록 더 많이 가림)", 0.0, 1.0, 0.5, 0.05)
