@@ -9,7 +9,8 @@
 
 출력:
     data/processed/item_spec.parquet   (학습용: 샘플에 등장하는 모든 책)
-    data/demo/item_spec.csv.gz         (데모용: 데모 책 60권)
+
+데모용 표(data/demo/item_spec.csv.gz)는 build_demo_data.py가 같은 build()를 불러서 따로 만든다.
 
 사용법:
     python src/item_specificity.py --reviews-per-book 30
@@ -87,7 +88,6 @@ def main():
 
     sample_ids = set(pd.read_csv(ROOT / "data" / "processed" / "sentences.csv.gz",
                                  usecols=["book_id"], dtype=str).book_id)
-    demo_ids = set(pd.read_csv(ROOT / "data" / "demo" / "books.csv", dtype=str).book_id)
     # IIF는 전체 책 기준이어야 하므로 스포일러 데이터셋의 모든 책으로 계산
     all_ids = set((ROOT / "data" / "raw" / "spoiler_book_ids.txt").read_text().split())
 
@@ -101,13 +101,15 @@ def main():
     keep = [w not in banned.get(b, ()) for b, w in zip(table.book_id, table.word)]
     print(f"제목·저자 단어 제외: {len(table) - sum(keep):,}쌍")
     table = table[keep]
-    table[table.book_id.isin(sample_ids)].to_parquet(ROOT / "data" / "processed" / "item_spec.parquet")
-    demo = table[table.book_id.isin(demo_ids)]
-    demo.to_csv(ROOT / "data" / "demo" / "item_spec.csv.gz", index=False)
+    table = table[table.book_id.isin(sample_ids)]
+    table.to_parquet(ROOT / "data" / "processed" / "item_spec.parquet")
 
-    for title_id in list(demo_ids)[:5]:
-        top = demo[demo.book_id == title_id].nlargest(12, "score").word.tolist()
-        print(title_id, top)
+    # 확인용: 평점 수가 많은 책 5권의 작품 고유 단어
+    books["ratings_count"] = pd.to_numeric(books.ratings_count, errors="coerce").fillna(0)
+    popular = books[books.book_id.isin(sample_ids)].nlargest(5, "ratings_count")
+    for r in popular.itertuples():
+        top = table[table.book_id == r.book_id].nlargest(12, "score").word.tolist()
+        print(f"{r.title_full[:40]}: {top}")
 
 
 if __name__ == "__main__":

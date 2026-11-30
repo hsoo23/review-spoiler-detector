@@ -1,0 +1,5 @@
+# 분석·학습까지 전체를 재현할 때 필요한 패키지 (README의 "전체 재현" 참고).
+-r requirements.txt
+matplotlib>=3.8     # 그림 (figures/)
+spacy>=3.7,<4       # 품사·개체명·의존 구문 분석 (src/linguistic.py). 모델: python -m spacy download en_core_web_md
+pyarrow>=15         # 작품 고유 단어 표 저장 (parquet)

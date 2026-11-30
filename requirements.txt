@@ -1,8 +1,9 @@
-pandas
-numpy
-scikit-learn
-scipy
-matplotlib
-joblib
-streamlit
-spacy
+# 데모(streamlit run app.py) 실행에 필요한 패키지. Python 3.10 이상.
+# 학습된 모델(models/spoiler_v2.joblib)이 scikit-learn 1.7.2로 저장되어 있어 이 버전은 고정한다.
+# 확인한 환경: Python 3.13 · streamlit 1.51 · pandas 2.3 · numpy 2.3 · scipy 1.16 · joblib 1.5
+scikit-learn==1.7.2
+numpy>=2.0
+pandas>=2.2.2
+scipy>=1.13
+joblib>=1.4
+streamlit>=1.37
